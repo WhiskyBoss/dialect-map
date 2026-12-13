@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>方言地圖 Dialect Map — 台灣的聲音</title>
+<meta name="description" content="點選台灣地圖區域，比較日常詞彙在國語、台語、客語（四縣／海陸）與原住民族語（阿美語為例）的說法，附腔調筆記與測驗。">
+<style>
+:root{--bg:#eef3f1;--panel:#ffffff;--ink:#1e2a28;--muted:#5f7370;--accent:#0e7c6b;--accent2:#c96a1e;--line:#d3e0dc;--radius:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(1100px 520px at 50% -10%,#e2f2ec,var(--bg) 62%);color:var(--ink);min-height:100vh}
+header{max-width:1040px;margin:0 auto;padding:18px 16px 6px}
+h1{margin:0;font-size:clamp(25px,6vw,40px);letter-spacing:.06em}
+h1 .en{color:var(--accent);font-size:.42em;letter-spacing:.22em;text-transform:uppercase;vertical-align:middle}
+.sub{color:var(--muted);margin:7px 0 0;font-size:14px;line-height:1.75}
+main{max-width:1040px;margin:0 auto;padding:10px 12px 26px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:0 8px 24px rgba(20,70,60,.07)}
+.panel h2{margin:0 0 10px;font-size:15px;letter-spacing:.14em;color:var(--accent)}
+.warn{border:2px solid var(--accent2);background:#fdf3e7;border-radius:var(--radius);padding:12px 14px;font-size:14px;line-height:1.8}
+.warn b{color:var(--accent2)}
+.mapgrid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.mapgrid{grid-template-columns:320px 1fr}}
+.mapwrap{background:linear-gradient(180deg,#dff0f7,#eef7f2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mapwrap svg{width:100%;height:auto;display:block}
+.region{cursor:pointer;stroke:#fff;stroke-width:2;transition:opacity .15s,filter .15s}
+.region:hover{filter:brightness(1.12)}
+.region.on{stroke:var(--ink);stroke-width:3}
+.region.dim{opacity:.45}
+.maplabel{font-size:15px;font-weight:700;fill:#17302b;pointer-events:none;text-anchor:middle}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{appearance:none;border:2px solid var(--line);background:#f4faf8;color:var(--ink);border-radius:999px;padding:8px 15px;font-size:14.5px;cursor:pointer;min-height:42px}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:#dff2ec;font-weight:700}
+.regiondetail h3{margin:0 0 4px;font-size:21px}
+.regiondetail .areas{color:var(--muted);font-size:13.5px;margin:0 0 10px;line-height:1.7}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.kv div{background:#f4faf8;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.kv dt{font-size:12px;color:var(--muted);margin:0}
+.kv dd{margin:2px 0 0;font-size:15.5px;font-weight:600;line-height:1.55}
+.notes{margin:0;padding-left:20px;font-size:14.5px;line-height:1.9}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn{appearance:none;border:1px solid var(--line);background:#f4faf8;color:var(--ink);border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;min-height:42px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=search]{flex:1;min-width:150px;border:1px solid var(--line);border-radius:999px;padding:10px 15px;font-size:15px;background:#fff;color:var(--ink)}
+.langtoggles{display:flex;flex-wrap:wrap;gap:6px}
+.langtoggles .chip{padding:6px 12px;font-size:13.5px;min-height:38px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+thead th{background:#e7f3ef;color:var(--accent);font-size:13.5px;letter-spacing:.06em;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f4faf8}
+tbody tr.on{background:#dff2ec}
+td .rom{display:block;font-size:12.5px;color:var(--muted)}
+td .missing{color:#b0bcba}
+.wordcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.wcard{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfefd}
+.wcard h3{margin:0 0 5px;font-size:13px;color:var(--accent);letter-spacing:.1em}
+.wcard .form{font-size:21px;font-weight:700;line-height:1.4}
+.wcard .rom{color:var(--muted);font-size:13.5px;margin-top:2px}
+.wcard .note{color:var(--muted);font-size:12.5px;line-height:1.65;margin-top:5px}
+.quizbox{display:grid;gap:10px}
+.quizq{background:#f4faf8;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.quizq .lang{font-size:13px;color:var(--accent);letter-spacing:.12em}
+.quizq .form{font-size:40px;font-weight:700;line-height:1.35}
+.quizq .rom{color:var(--muted);font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.opt{appearance:none;border:2px solid var(--line);background:#fbfefd;border-radius:12px;padding:13px 6px;font-size:20px;cursor:pointer;color:var(--ink);min-height:58px}
+.opt.right{border-color:#2e7d32;background:#e8f5e9}
+.opt.wrong{border-color:#c0392b;background:#fdecea}
+.opt:disabled{cursor:default;opacity:.85}
+.score{font-size:14px;color:var(--muted)}
+.score b{color:var(--ink)}
+#quizMsg{font-size:14.5px;line-height:1.75;min-height:24px;margin:0}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>方言地圖 <span class="en">Dialect Map</span></h1>
+  <p class="sub">台灣雖小，聲音很多：國語、台語、客語、原住民族語在同一座島上交會。點地圖看各區腔調，查日常詞彙怎麼說，再來測驗你的耳朵。</p>
+</header>
+<main>
+  <div class="warn" role="note">
+    <b>⚠️ 拼音與用字說明：</b>本站所有羅馬拼音皆為<b>近似拼音</b>（台語近似台羅、客語近似客家語拼音、阿美語近似族語書寫系統），聲調符號與拼寫依教材版本而異，僅供認識與比較，<b>不是</b>教育部正式標音；台語／客語漢字用字各家不一。原住民族語欄位<b>以阿美語為例</b>，台灣原住民族有 16 族、語言各不相同，不能以阿美語代表全部；標「—」者為本站暫缺、未收錄，不代表該語言沒有這個詞。地圖為手繪示意，非精確行政界線。
+  </div>
+
+  <section class="panel" aria-labelledby="mapH">
+    <h2 id="mapH">台灣語言地圖（示意）</h2>
+    <div class="mapgrid">
+      <div>
+        <div class="mapwrap">
+          <svg id="twMap" viewBox="0 0 300 430" role="group" aria-label="台灣示意地圖，可點選區域"></svg>
+        </div>
+        <div class="legend" id="legend"></div>
+        <p class="sub">客庄與原鄉是疊加在地理分區上的語言聚落（半透明區塊），與北部／中部／南部／東部重疊，實際分布更細碎。</p>
+      </div>
+      <div>
+        <div class="chips" id="regionChips" role="group" aria-label="區域選擇"></div>
+        <div class="regiondetail" id="regionDetail"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="wordH">
+    <h2 id="wordH">日常詞彙對照表</h2>
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="搜尋詞彙（如：謝謝、食飯、widang）" aria-label="搜尋詞彙">
+      <div class="langtoggles" id="langToggles" role="group" aria-label="顯示語言欄位"></div>
+    </div>
+    <div class="tablewrap">
+      <table id="wordTable">
+        <thead><tr id="wordHead"></tr></thead>
+        <tbody id="wordBody"></tbody>
+      </table>
+    </div>
+    <p class="sub" id="tableEmpty" hidden>找不到符合的詞彙，換個關鍵字試試。</p>
+    <div class="wordcards" id="wordCards"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="quizH">
+    <h2 id="quizH">測驗：這句話是什麼意思？</h2>
+    <div class="quizbox">
+      <div class="quizq">
+        <div class="lang" id="quizLang">台語</div>
+        <div class="form" id="quizForm">—</div>
+        <div class="rom" id="quizRom"></div>
+      </div>
+      <div class="opts" id="quizOpts"></div>
+      <p id="quizMsg" aria-live="polite">看詞彙猜國語意思，點選下方選項作答。</p>
+      <div class="toolbar">
+        <span class="score">得分 <b id="qScore">0</b>／<b id="qTotal">0</b>　連對 <b id="qStreak">0</b></span>
+        <button class="btn primary" id="quizNext" type="button" disabled>下一題 →</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p><b>免責聲明：</b>本站為非營利教育／資訊用途。所有拼音為近似拼音、漢字用字與腔調描述為通俗整理，可能與教育部《臺灣台語常用詞辭典》《臺灣客家語常用詞辭典》及各族語教材的正式標音不同；原住民族語僅以阿美語為例且部分詞彙暫缺。地圖為示意圖，非行政區界。學習語言請以官方辭典與在地耆老、族語老師的發音為準。本站不蒐集任何個人資料，所有運算皆在本機瀏覽器完成。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- 語言欄位 ---------- */
+var LANGS = [
+  { id:"mandarin", name:"國語",       short:"國語" },
+  { id:"taiwanese", name:"台語（閩南語）", short:"台語" },
+  { id:"hakkaSixian", name:"客語・四縣腔", short:"客語四縣" },
+  { id:"hakkaHailu", name:"客語・海陸腔", short:"客語海陸" },
+  { id:"amis", name:"原住民族語（阿美語例）", short:"阿美語" }
+];
+
+/* ---------- 區域 ---------- */
+/* path 為手繪示意多邊形（viewBox 0 0 300 430）；overlay 者為語言聚落疊加層 */
+var REGIONS = [
+  { id:"north", name:"北部", color:"#7fb3d5", overlay:false, label:[150,74],
+    path:"M118,18 L168,10 L206,34 L224,72 L212,112 L168,124 L124,116 L102,78 L104,40 Z",
+    areas:"台北、新北、基隆、桃園、新竹、宜蘭",
+    langs:"國語通行；台語以泉州腔為底的「台北腔」；桃竹一帶客語聚落",
+    accent:"泉州腔色彩較濃",
+    notes:[
+      "大台北台語受泉州腔影響：「豬」讀 tir、「魚」讀 hîr 一類的泉州音在老派台北話較常見（近似標音）。",
+      "都會區國語使用比例高，台語常與國語混用（語碼轉換），年輕世代台語流利度普遍下降。",
+      "宜蘭腔自成一格：受漳州腔影響又發展出特殊韻母，如「飯」讀 pn̄g 的音色與西部不同。",
+      "桃園、新竹是客語重要聚落（中壢、平鎮、關西、竹東），與閩南聚落交錯分布。"
+    ] },
+  { id:"central", name:"中部", color:"#82c99b", overlay:false, label:[140,196],
+    path:"M102,78 L124,116 L168,124 L212,112 L222,168 L206,232 L150,248 L104,226 L84,164 Z",
+    areas:"苗栗、台中、彰化、南投、雲林",
+    langs:"台語漳泉混合（偏漳州腔）；苗栗、台中東勢客語；南投原鄉",
+    accent:"漳州腔與「台中腔」",
+    notes:[
+      "台中一帶台語被戲稱為「台中腔」，部分韻母帶鼻化與特殊腔調，如句尾語氣詞特別明顯。",
+      "彰化鹿港是泉州腔重鎮：「豬」讀 tir、「箸」（筷子）讀 tīr，與多數地區的 tu 類讀音不同（近似標音）。",
+      "苗栗是客語大縣（四縣腔為主），台中東勢則以大埔腔客語聞名，與四縣、海陸並列台灣主要客語腔調。",
+      "南投山區有布農族、泰雅族、賽德克族等原鄉部落，族語傳承與部落學校並行。"
+    ] },
+  { id:"south", name:"南部", color:"#f0b26b", overlay:false, label:[138,316],
+    path:"M84,164 L104,226 L150,248 L206,232 L214,300 L188,378 L150,408 L118,372 L92,300 L78,220 Z",
+    areas:"嘉義、台南、高雄、屏東、澎湖",
+    langs:"台語使用比例全台最高（偏漳州腔）；屏東六堆客庄；原鄉分布山區",
+    accent:"漳州腔為主的「台南腔」",
+    notes:[
+      "台南是台灣最早開發的城市，台語保存較完整，常被視為「正統」台語的代表，偏漳州腔。",
+      "「雞」讀 ke、「街」讀 ke 一類漳州音在南部普遍；泉州腔地區則讀 kue（近似標音）。",
+      "高雄港區、屏東平原台語日常使用率高，市場、廟口是聽台語的好地方。",
+      "屏東六堆（竹田、萬巒、內埔等）是南部客家重鎮，以四縣腔為主，與閩南庄頭比鄰而居。"
+    ] },
+  { id:"east", name:"東部", color:"#b39ddb", overlay:false, label:[238,238],
+    path:"M206,34 L224,72 L212,112 L222,168 L206,232 L214,300 L188,378 L196,300 L232,240 L246,150 L238,80 Z",
+    areas:"花蓮、台東",
+    langs:"原住民族人口比例全台最高；台語、客語、四縣與海陸並存",
+    accent:"多語交會的「後山」",
+    notes:[
+      "花蓮、台東原住民族人口比例為全台最高，阿美族為最大族群，另有太魯閣族、布農族、卑南族、排灣族等。",
+      "東部台語、客語多為清末至日治時期西部移民帶入，腔調混合，常聽到「四海話」（四縣＋海陸混合的客語）。",
+      "台東池上、關山一帶客庄密集；花蓮吉安、壽豐則是阿美族與客家、閩南聚落交錯。",
+      "族語復振在東部相當活躍：族語認證、沉浸式族語幼兒園與部落大學皆有據點。"
+    ] },
+  { id:"hakka", name:"客庄", color:"#e57373", overlay:true, label:[104,140],
+    path:"M92,96 L132,84 L150,118 L138,158 L104,168 L84,132 Z M120,318 L162,310 L176,342 L156,372 L124,360 L112,334 Z",
+    areas:"桃竹苗（北客）＋高屏六堆（南客），另有東勢大埔腔、雲林詔安腔等",
+    langs:"客語：四縣腔人數最多，海陸腔次之，另有大埔、饒平、詔安腔",
+    accent:"四縣腔／海陸腔兩大系統",
+    notes:[
+      "四縣腔源自廣東梅縣一帶（嘉應四縣），是台灣客語人口最多的腔調，苗栗、屏東六堆為代表。",
+      "海陸腔源自廣東海豐、陸豐，新竹、桃園沿海與花蓮部分地區通行，聲調與四縣明顯不同。",
+      "同一句「謝謝」：四縣腔說「承蒙你」（siinˇ mungˇ ngiˇ，近似拼音），海陸腔讀音近似 shin mung ngi。",
+      "客語保存 6 至 7 個聲調與入聲字（-p、-t、-k 尾），聽起來節奏分明；「食飯」「轉屋家」是日常招呼語。"
+    ] },
+  { id:"indigenous", name:"原鄉", color:"#4db6ac", overlay:true, label:[196,180],
+    path:"M168,124 L212,112 L222,168 L206,232 L176,220 L158,168 Z M150,248 L206,232 L214,300 L188,378 L170,320 L156,276 Z",
+    areas:"中央山脈與東部：16 族原住民族的傳統領域與部落",
+    langs:"阿美語、泰雅語、排灣語、布農語、魯凱語、卑南語、鄒語、賽夏語、雅美語（達悟語）等",
+    accent:"南島語系，台灣是重要原鄉",
+    notes:[
+      "台灣原住民族語言屬南島語系，學界普遍認為台灣是南島語族擴散的重要原鄉之一，語言多樣性極高。",
+      "官方認定 16 族，各族語言互不相通：阿美語的「謝謝」是 aray，泰雅語、排灣語說法完全不同。",
+      "許多族語沒有傳統文字，現行書寫系統以羅馬拼音為主（族語書寫系統），本站標音為近似拼音。",
+      "族語傳承面臨危機，政府推動族語認證、原住民族語言發展法與沉浸式教學，部落是傳承核心。"
+    ] }
+];
+
+/* ---------- 詞彙 ----------
+   每詞：word（國語）, zhuyin, taiwanese[漢字,近似拼音], hakkaSixian, hakkaHailu, amis[形式,註] 或 null（暫缺） */
+var WORDS = [
+  { word:"你好", zhuyin:"ㄋㄧˇ ㄏㄠˇ", taiwanese:["你好","lí-hó"], hakkaSixian:["你好","ngiˇ hoˋ"], hakkaHailu:["你好","ngi hoˋ"], amis:["nga'ay ho","nga'ay 是「好」，ho 是語氣詞"] },
+  { word:"謝謝", zhuyin:"ㄒㄧㄝˋ ㄒㄧㄝ˙", taiwanese:["多謝","to-siā"], hakkaSixian:["承蒙你","siinˇ mungˇ ngiˇ"], hakkaHailu:["承蒙你","shin mung ngi"], amis:["aray",""] },
+  { word:"吃飯", zhuyin:"ㄔ ㄈㄢˋ", taiwanese:["食飯","tsia̍h-pn̄g"], hakkaSixian:["食飯","siid fan"], hakkaHailu:["食飯","shid fan"], amis:["kumaen tu hemay","kumaen 吃、hemay 飯"] },
+  { word:"喝水", zhuyin:"ㄏㄜ ㄕㄨㄟˇ", taiwanese:["啉水","lim-tsuí"], hakkaSixian:["食水","siid suiˋ"], hakkaHailu:["食水","shid shuiˋ"], amis:["minanum","nanum 是「水」"] },
+  { word:"多少錢", zhuyin:"ㄉㄨㄛ ㄕㄠˇ ㄑㄧㄢˊ", taiwanese:["偌濟錢","guā-tsē-tsînn"], hakkaSixian:["幾多錢","giˋ doˊ qienˇ"], hakkaHailu:["幾多錢","giˋ doˋ cien"], amis:["pina ku kalisiw","pina 多少、kalisiw 錢"] },
+  { word:"漂亮", zhuyin:"ㄆㄧㄠˋ ㄌㄧㄤˋ", taiwanese:["媠","suí"], hakkaSixian:["靚","jiangˊ"], hakkaHailu:["靚","ziangˋ"], amis:null },
+  { word:"朋友", zhuyin:"ㄆㄥˊ ㄧㄡˇ", taiwanese:["朋友","pîng-iú"], hakkaSixian:["朋友","penˇ iuˊ"], hakkaHailu:["朋友","pen iuˋ"], amis:["widang",""] },
+  { word:"回家", zhuyin:"ㄏㄨㄟˊ ㄐㄧㄚ", taiwanese:["轉去厝","tńg-khì tshù"], hakkaSixian:["轉屋家","zonˋ vugˋ gaˊ"], hakkaHailu:["轉屋家","zhonˋ vug gaˋ"], amis:["minokay","luma' 是「家」"] },
+  { word:"好吃", zhuyin:"ㄏㄠˇ ㄔ", taiwanese:["好食","hó-tsia̍h"], hakkaSixian:["好食","hoˋ siid"], hakkaHailu:["好食","hoˋ shid"], amis:["nga'ay ku kaen","直譯近似「食物很好」"] },
+  { word:"今天", zhuyin:"ㄐㄧㄣ ㄊㄧㄢ", taiwanese:["今仔日","kin-á-ji̍t"], hakkaSixian:["今晡日","gimˊ buˊ ngid"], hakkaHailu:["今晡日","gim buˋ ngid"], amis:["anini",""] },
+  { word:"明天", zhuyin:"ㄇㄧㄥˊ ㄊㄧㄢ", taiwanese:["明仔載","bîn-á-tsài"], hakkaSixian:["韶早","sauˇ zoˋ"], hakkaHailu:["韶早","shau zoˋ"], amis:null },
+  { word:"太陽", zhuyin:"ㄊㄞˋ ㄧㄤˊ", taiwanese:["日頭","ji̍t-thâu"], hakkaSixian:["日頭","ngid teuˇ"], hakkaHailu:["日頭","ngid teu"], amis:["cilal",""] },
+  { word:"月亮", zhuyin:"ㄩㄝˋ ㄌㄧㄤˋ", taiwanese:["月娘","gue̍h-niû"], hakkaSixian:["月光","ngied gongˊ"], hakkaHailu:["月光","ngied gongˋ"], amis:["folad",""] },
+  { word:"山", zhuyin:"ㄕㄢ", taiwanese:["山","suann"], hakkaSixian:["山","sanˊ"], hakkaHailu:["山","shanˋ"], amis:["lotok",""] },
+  { word:"海", zhuyin:"ㄏㄞˇ", taiwanese:["海","hái"], hakkaSixian:["海","hoiˋ"], hakkaHailu:["海","hoiˋ"], amis:["riyar",""] },
+  { word:"媽媽", zhuyin:"ㄇㄚ ㄇㄚ˙", taiwanese:["阿母","a-bú"], hakkaSixian:["阿姆","aˊ meˊ"], hakkaHailu:["阿姆","a me"], amis:["ina",""] },
+  { word:"小孩", zhuyin:"ㄒㄧㄠˇ ㄏㄞˊ", taiwanese:["囡仔","gín-á"], hakkaSixian:["細人仔","se nginˇ eˋ"], hakkaHailu:["細人仔","se ngin er"], amis:["wawa",""] },
+  { word:"再見", zhuyin:"ㄗㄞˋ ㄐㄧㄢˋ", taiwanese:["再會","tsài-huē"], hakkaSixian:["正來尞","zang loiˇ liau"], hakkaHailu:["正來尞","zhang loi liau"], amis:null }
+];
+
+/* ---------- 狀態與核心邏輯 ---------- */
+var state = {
+  region: "south",
+  wordIndex: 1,
+  visibleLangs: LANGS.map(function(l){ return l.id; }),
+  quiz: null, score: 0, total: 0, streak: 0
+};
+
+function findRegion(id){ for (var i=0;i<REGIONS.length;i++) if (REGIONS[i].id===id) return REGIONS[i]; return null; }
+function selectRegion(id){
+  if (!findRegion(id)) return false;
+  state.region = id; renderMap(); renderRegionDetail(); return true;
+}
+function formOf(word, langId){
+  if (langId === "mandarin") return [word.word, word.zhuyin];
+  var v = word[langId];
+  return v || null; /* null = 暫缺 */
+}
+function filterWords(q){
+  q = String(q||"").trim().toLowerCase();
+  if (!q) return WORDS.slice();
+  return WORDS.filter(function(w){
+    if (w.word.indexOf(q)>=0 || w.zhuyin.indexOf(q)>=0) return true;
+    return LANGS.some(function(l){
+      var f = formOf(w, l.id);
+      return f && (f[0].toLowerCase().indexOf(q)>=0 || f[1].toLowerCase().indexOf(q)>=0);
+    });
+  });
+}
+function selectWord(wordOrIndex){
+  var i = (typeof wordOrIndex === "number") ? wordOrIndex
+        : WORDS.findIndex(function(w){ return w.word === wordOrIndex; });
+  if (i < 0 || i >= WORDS.length) return false;
+  state.wordIndex = i; renderTable(); renderWordCards(); return true;
+}
+function toggleLang(langId){
+  if (!LANGS.some(function(l){ return l.id===langId; })) return false;
+  var k = state.visibleLangs.indexOf(langId);
+  if (k >= 0){
+    if (state.visibleLangs.length <= 1) return false; /* 至少留一欄 */
+    state.visibleLangs.splice(k,1);
+  } else {
+    /* 依 LANGS 原順序插回 */
+    var order = LANGS.map(function(l){ return l.id; });
+    state.visibleLangs.push(langId);
+    state.visibleLangs.sort(function(a,b){ return order.indexOf(a)-order.indexOf(b); });
+  }
+  renderLangToggles(); renderTable(); renderWordCards();
+  return true;
+}
+/* 測驗：隨機抽詞＋隨機語言（排除國語與暫缺），猜國語意思 */
+function quizPool(){
+  var pool = [];
+  WORDS.forEach(function(w, wi){
+    LANGS.forEach(function(l){
+      if (l.id === "mandarin") return;
+      if (formOf(w, l.id)) pool.push({ wordIndex: wi, langId: l.id });
+    });
+  });
+  return pool;
+}
+function makeQuiz(rng){
+  rng = rng || Math.random;
+  var pool = quizPool();
+  var pick = pool[Math.floor(rng() * pool.length) % pool.length];
+  var others = WORDS.map(function(_,i){return i;}).filter(function(i){ return i!==pick.wordIndex; });
+  var opts = [pick.wordIndex];
+  while (opts.length < 4 && others.length){
+    var k = Math.floor(rng() * others.length) % others.length;
+    opts.push(others.splice(k,1)[0]);
+  }
+  for (var i=opts.length-1;i>0;i--){ var j=Math.floor(rng()*(i+1))%(i+1); var t=opts[i]; opts[i]=opts[j]; opts[j]=t; }
+  state.quiz = { wordIndex: pick.wordIndex, langId: pick.langId, options: opts, answered:false, picked:-1 };
+  renderQuiz();
+  return state.quiz;
+}
+function answerQuiz(pickedIndex){
+  var q = state.quiz;
+  if (!q || q.answered || q.options.indexOf(pickedIndex) < 0) return null;
+  q.answered = true; q.picked = pickedIndex;
+  var right = pickedIndex === q.wordIndex;
+  state.total++;
+  if (right){ state.score++; state.streak++; } else { state.streak = 0; }
+  renderQuiz();
+  return { right: right, answer: q.wordIndex, score: state.score, total: state.total, streak: state.streak };
+}
+
+/* ---------- 渲染 ---------- */
+function $(id){ return document.getElementById(id); }
+function langName(id){ var l = LANGS.filter(function(x){return x.id===id;})[0]; return l ? l.name : id; }
+
+function renderMap(){
+  var svg = $("twMap");
+  var html = "";
+  /* 先畫地理分區，再畫疊加聚落 */
+  REGIONS.filter(function(r){ return !r.overlay; }).concat(REGIONS.filter(function(r){ return r.overlay; }))
+    .forEach(function(r){
+      var on = state.region === r.id;
+      html += '<path class="region' + (on ? " on" : "") + '" data-region="' + r.id + '" d="' + r.path +
+              '" fill="' + r.color + '" fill-opacity="' + (r.overlay ? 0.55 : 0.85) + '">' +
+              "<title>" + r.name + "</title></path>";
+    });
+  REGIONS.forEach(function(r){
+    html += '<text class="maplabel" x="' + r.label[0] + '" y="' + r.label[1] + '">' + r.name + "</text>";
+  });
+  svg.innerHTML = html;
+  svg.querySelectorAll(".region").forEach(function(p){
+    p.addEventListener("click", function(){ selectRegion(p.dataset.region); });
+  });
+  $("legend").innerHTML = REGIONS.map(function(r){
+    return "<span><i style='background:" + r.color + "'></i>" + r.name + (r.overlay ? "（聚落疊加）" : "") + "</span>";
+  }).join("");
+  var chips = $("regionChips"); chips.innerHTML = "";
+  REGIONS.forEach(function(r){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.region = r.id;
+    b.textContent = r.name;
+    b.setAttribute("aria-pressed", state.region === r.id ? "true" : "false");
+    b.addEventListener("click", function(){ selectRegion(r.id); });
+    chips.appendChild(b);
+  });
+}
+function renderRegionDetail(){
+  var r = findRegion(state.region);
+  var box = $("regionDetail");
+  box.innerHTML =
+    "<h3></h3><p class='areas'></p>" +
+    "<dl class='kv'><div><dt>主要語言</dt><dd class='d-langs'></dd></div>" +
+    "<div><dt>腔調特色</dt><dd class='d-accent'></dd></div></dl>" +
+    "<ul class='notes'>" + r.notes.map(function(){ return "<li></li>"; }).join("") + "</ul>";
+  box.querySelector("h3").textContent = r.name;
+  box.querySelector(".areas").textContent = "範圍：" + r.areas;
+  box.querySelector(".d-langs").textContent = r.langs;
+  box.querySelector(".d-accent").textContent = r.accent;
+  var lis = box.querySelectorAll(".notes li");
+  r.notes.forEach(function(n,i){ lis[i].textContent = n; });
+}
+function renderLangToggles(){
+  var box = $("langToggles"); box.innerHTML = "";
+  LANGS.forEach(function(l){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.lang = l.id;
+    b.textContent = l.short;
+    b.setAttribute("aria-pressed", state.visibleLangs.indexOf(l.id) >= 0 ? "true" : "false");
+    b.addEventListener("click", function(){ toggleLang(l.id); });
+    box.appendChild(b);
+  });
+}
+function cellHTML(f){
+  if (!f) return "<span class='missing'>—（暫缺）</span>";
+  return "<span class='form'></span><span class='rom'></span>";
+}
+function renderTable(){
+  var list = filterWords($("filter").value);
+  $("wordHead").innerHTML = state.visibleLangs.map(function(id){
+    return "<th>" + langName(id) + "</th>";
+  }).join("");
+  var body = $("wordBody"); body.innerHTML = "";
+  list.forEach(function(w){
+    var wi = WORDS.indexOf(w);
+    var tr = document.createElement("tr");
+    tr.dataset.word = w.word;
+    if (wi === state.wordIndex) tr.className = "on";
+    state.visibleLangs.forEach(function(id){
+      var td = document.createElement("td");
+      var f = formOf(w, id);
+      td.innerHTML = cellHTML(f);
+      if (f){
+        td.querySelector(".form").textContent = f[0];
+        if (id === "mandarin") td.querySelector(".rom").textContent = f[1];
+        else if (id === "amis") td.querySelector(".rom").textContent = "（近似拼音）" + (f[1] ? "・" + f[1] : "");
+        else td.querySelector(".rom").textContent = f[1] + "（近似拼音）";
+      }
+      tr.appendChild(td);
+    });
+    tr.addEventListener("click", function(){ selectWord(wi); });
+    body.appendChild(tr);
+  });
+  $("tableEmpty").hidden = list.length > 0;
+}
+function renderWordCards(){
+  var w = WORDS[state.wordIndex];
+  var box = $("wordCards"); box.innerHTML = "";
+  state.visibleLangs.forEach(function(id){
+    var f = formOf(w, id);
+    var card = document.createElement("article");
+    card.className = "wcard"; card.dataset.lang = id;
+    card.innerHTML = "<h3></h3><div class='form'></div><div class='rom'></div><div class='note'></div>";
+    card.querySelector("h3").textContent = langName(id);
+    if (f){
+      card.querySelector(".form").textContent = f[0];
+      if (id === "mandarin") card.querySelector(".rom").textContent = f[1];
+      else if (id === "amis") card.querySelector(".rom").textContent = "（近似拼音）";
+      else card.querySelector(".rom").textContent = f[1] + "（近似拼音）";
+      card.querySelector(".note").textContent = (id === "amis" && f[1]) ? f[1] : "";
+    } else {
+      card.querySelector(".form").textContent = "—";
+      card.querySelector(".note").textContent = "本站暫缺此詞的阿美語說法，不代表阿美語沒有這個詞；各族語言說法亦不相同。";
+    }
+    box.appendChild(card);
+  });
+}
+function renderQuiz(){
+  var q = state.quiz; if (!q) return;
+  var w = WORDS[q.wordIndex], f = formOf(w, q.langId);
+  $("quizLang").textContent = langName(q.langId) + "怎麼說？";
+  $("quizForm").textContent = f[0];
+  $("quizRom").textContent = q.langId === "amis" ? "（近似拼音）" : f[1] + "（近似拼音）";
+  var box = $("quizOpts"); box.innerHTML = "";
+  q.options.forEach(function(idx){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "opt"; b.dataset.index = idx;
+    b.textContent = WORDS[idx].word;
+    if (q.answered){
+      b.disabled = true;
+      if (idx === q.wordIndex) b.className += " right";
+      else if (idx === q.picked) b.className += " wrong";
+    }
+    b.addEventListener("click", function(){ answerQuiz(idx); });
+    box.appendChild(b);
+  });
+  if (q.answered){
+    var right = q.picked === q.wordIndex;
+    $("quizMsg").textContent = (right ? "答對了！" : "答錯了。") +
+      langName(q.langId) + "「" + f[0] + "」" + (q.langId !== "amis" && f[1] ? "（" + f[1] + "，近似拼音）" : "（近似拼音）") +
+      "就是國語的「" + w.word + "」（" + w.zhuyin + "）。";
+    $("quizNext").disabled = false;
+  } else {
+    $("quizMsg").textContent = "這是國語的哪個詞？點選下方選項作答。";
+    $("quizNext").disabled = true;
+  }
+  $("qScore").textContent = state.score;
+  $("qTotal").textContent = state.total;
+  $("qStreak").textContent = state.streak;
+}
+
+$("filter").addEventListener("input", renderTable);
+$("quizNext").addEventListener("click", function(){ makeQuiz(); });
+
+renderMap(); renderRegionDetail(); renderLangToggles(); renderTable(); renderWordCards();
+makeQuiz();
+
+window.__app = {
+  LANGS: LANGS, REGIONS: REGIONS, WORDS: WORDS, state: state,
+  findRegion: findRegion, selectRegion: selectRegion,
+  formOf: formOf, filterWords: filterWords, selectWord: selectWord,
+  toggleLang: toggleLang, quizPool: quizPool, makeQuiz: makeQuiz, answerQuiz: answerQuiz
+};
+</script>
+</body>
+</html>
